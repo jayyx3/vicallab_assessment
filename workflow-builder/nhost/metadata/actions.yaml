@@ -1,0 +1,75 @@
+# ============================================================================
+# Hasura Actions Configuration
+# ============================================================================
+# These define the custom GraphQL mutations backed by serverless functions.
+# Apply via Hasura Console > Actions tab, or include in metadata export.
+# ============================================================================
+
+actions:
+  # --- triggerWorkflowRun ---
+  - name: triggerWorkflowRun
+    definition:
+      kind: synchronous
+      handler: "{{NHOST_FUNCTIONS_URL}}/trigger-workflow-run"
+      forward_client_headers: true
+    permissions:
+      - role: user
+    comment: "Trigger a workflow run. Validates caller is owner/editor, checks quota, executes steps."
+
+  # --- approveStep ---
+  - name: approveStep
+    definition:
+      kind: synchronous
+      handler: "{{NHOST_FUNCTIONS_URL}}/approve-step"
+      forward_client_headers: true
+    permissions:
+      - role: user
+    comment: "Approve a paused approval_gate step. Checks approver role before resuming."
+
+  # --- webhookTrigger ---
+  - name: webhookTrigger
+    definition:
+      kind: synchronous
+      handler: "{{NHOST_FUNCTIONS_URL}}/webhook-trigger"
+      forward_client_headers: true
+    permissions:
+      - role: user
+    comment: "Inbound webhook endpoint to start a workflow run."
+
+custom_types:
+  input_objects:
+    - name: TriggerWorkflowRunInput
+      fields:
+        - name: workflow_id
+          type: uuid!
+
+    - name: ApproveStepInput
+      fields:
+        - name: step_run_id
+          type: uuid!
+
+    - name: WebhookTriggerInput
+      fields:
+        - name: workflow_id
+          type: uuid!
+        - name: payload
+          type: jsonb
+
+  objects:
+    - name: TriggerWorkflowRunOutput
+      fields:
+        - name: workflow_run_id
+          type: uuid!
+        - name: status
+          type: String!
+        - name: message
+          type: String!
+
+    - name: ApproveStepOutput
+      fields:
+        - name: success
+          type: Boolean!
+        - name: message
+          type: String!
+        - name: workflow_run_id
+          type: uuid!

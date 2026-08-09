@@ -1,0 +1,399 @@
+# ============================================================================
+# Hasura Table Tracking, Relationships & Permissions
+# ============================================================================
+# This file documents the complete Hasura metadata configuration.
+# Apply these via Hasura Console or CLI metadata apply.
+# ============================================================================
+
+# ─────────────────────────────────────────────────────────────────────────────
+# TABLE: organizations
+# ─────────────────────────────────────────────────────────────────────────────
+- table:
+    schema: public
+    name: organizations
+  array_relationships:
+    - name: members
+      using:
+        foreign_key_constraint_on:
+          column: org_id
+          table:
+            schema: public
+            name: org_members
+    - name: workflows
+      using:
+        foreign_key_constraint_on:
+          column: org_id
+          table:
+            schema: public
+            name: workflows
+  select_permissions:
+    - role: user
+      permission:
+        columns: "*"
+        filter:
+          members:
+            user_id:
+              _eq: X-Hasura-User-Id
+      comment: "Users can only see orgs they belong to"
+  update_permissions:
+    - role: user
+      permission:
+        columns: [name, quota_limit]
+        filter:
+          members:
+            user_id:
+              _eq: X-Hasura-User-Id
+            role:
+              _eq: owner
+      comment: "Only owners can update org settings"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# TABLE: org_members
+# ─────────────────────────────────────────────────────────────────────────────
+- table:
+    schema: public
+    name: org_members
+  object_relationships:
+    - name: org
+      using:
+        foreign_key_constraint_on: org_id
+  select_permissions:
+    - role: user
+      permission:
+        columns: "*"
+        filter:
+          org:
+            members:
+              user_id:
+                _eq: X-Hasura-User-Id
+      comment: "Users can see members of their own orgs only"
+  insert_permissions:
+    - role: user
+      permission:
+        columns: [org_id, user_id, role]
+        check:
+          org:
+            members:
+              user_id:
+                _eq: X-Hasura-User-Id
+              role:
+                _eq: owner
+      comment: "Only owners can add members to their org"
+  update_permissions:
+    - role: user
+      permission:
+        columns: [role]
+        filter:
+          org:
+            members:
+              user_id:
+                _eq: X-Hasura-User-Id
+              role:
+                _eq: owner
+      comment: "Only owners can update member roles"
+  delete_permissions:
+    - role: user
+      permission:
+        filter:
+          org:
+            members:
+              user_id:
+                _eq: X-Hasura-User-Id
+              role:
+                _eq: owner
+      comment: "Only owners can remove members"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# TABLE: workflows
+# ─────────────────────────────────────────────────────────────────────────────
+- table:
+    schema: public
+    name: workflows
+  object_relationships:
+    - name: org
+      using:
+        foreign_key_constraint_on: org_id
+  array_relationships:
+    - name: steps
+      using:
+        foreign_key_constraint_on:
+          column: workflow_id
+          table:
+            schema: public
+            name: workflow_steps
+    - name: triggers
+      using:
+        foreign_key_constraint_on:
+          column: workflow_id
+          table:
+            schema: public
+            name: workflow_triggers
+    - name: runs
+      using:
+        foreign_key_constraint_on:
+          column: workflow_id
+          table:
+            schema: public
+            name: workflow_runs
+  select_permissions:
+    - role: user
+      permission:
+        columns: "*"
+        filter:
+          org:
+            members:
+              user_id:
+                _eq: X-Hasura-User-Id
+      comment: "Users can see workflows of their own org only"
+  insert_permissions:
+    - role: user
+      permission:
+        columns: [org_id, name, description, is_active, created_by]
+        check:
+          org:
+            members:
+              user_id:
+                _eq: X-Hasura-User-Id
+              role:
+                _in: [owner, editor]
+      comment: "Owners and editors can create workflows"
+  update_permissions:
+    - role: user
+      permission:
+        columns: [name, description, is_active]
+        filter:
+          org:
+            members:
+              user_id:
+                _eq: X-Hasura-User-Id
+              role:
+                _in: [owner, editor]
+      comment: "Owners and editors can update workflows"
+  delete_permissions:
+    - role: user
+      permission:
+        filter:
+          org:
+            members:
+              user_id:
+                _eq: X-Hasura-User-Id
+              role:
+                _in: [owner, editor]
+      comment: "Owners and editors can delete workflows"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# TABLE: workflow_steps
+# ─────────────────────────────────────────────────────────────────────────────
+- table:
+    schema: public
+    name: workflow_steps
+  object_relationships:
+    - name: workflow
+      using:
+        foreign_key_constraint_on: workflow_id
+  select_permissions:
+    - role: user
+      permission:
+        columns: "*"
+        filter:
+          workflow:
+            org:
+              members:
+                user_id:
+                  _eq: X-Hasura-User-Id
+      comment: "Users can see steps of workflows in their own org"
+  insert_permissions:
+    - role: user
+      permission:
+        columns: [workflow_id, step_order, step_type, config]
+        check:
+          workflow:
+            org:
+              members:
+                user_id:
+                  _eq: X-Hasura-User-Id
+                role:
+                  _in: [owner, editor]
+      comment: "Owners and editors can add steps"
+  update_permissions:
+    - role: user
+      permission:
+        columns: [step_order, step_type, config]
+        filter:
+          workflow:
+            org:
+              members:
+                user_id:
+                  _eq: X-Hasura-User-Id
+                role:
+                  _in: [owner, editor]
+  delete_permissions:
+    - role: user
+      permission:
+        filter:
+          workflow:
+            org:
+              members:
+                user_id:
+                  _eq: X-Hasura-User-Id
+                role:
+                  _in: [owner, editor]
+
+# ─────────────────────────────────────────────────────────────────────────────
+# TABLE: workflow_triggers
+# ─────────────────────────────────────────────────────────────────────────────
+- table:
+    schema: public
+    name: workflow_triggers
+  object_relationships:
+    - name: workflow
+      using:
+        foreign_key_constraint_on: workflow_id
+  select_permissions:
+    - role: user
+      permission:
+        columns: "*"
+        filter:
+          workflow:
+            org:
+              members:
+                user_id:
+                  _eq: X-Hasura-User-Id
+  insert_permissions:
+    - role: user
+      permission:
+        columns: [workflow_id, trigger_type, config, is_active]
+        check:
+          workflow:
+            org:
+              members:
+                user_id:
+                  _eq: X-Hasura-User-Id
+                role:
+                  _in: [owner, editor]
+  update_permissions:
+    - role: user
+      permission:
+        columns: [config, is_active]
+        filter:
+          workflow:
+            org:
+              members:
+                user_id:
+                  _eq: X-Hasura-User-Id
+                role:
+                  _in: [owner, editor]
+  delete_permissions:
+    - role: user
+      permission:
+        filter:
+          workflow:
+            org:
+              members:
+                user_id:
+                  _eq: X-Hasura-User-Id
+                role:
+                  _in: [owner, editor]
+
+# ─────────────────────────────────────────────────────────────────────────────
+# TABLE: workflow_runs
+# ─────────────────────────────────────────────────────────────────────────────
+- table:
+    schema: public
+    name: workflow_runs
+  object_relationships:
+    - name: workflow
+      using:
+        foreign_key_constraint_on: workflow_id
+  array_relationships:
+    - name: step_runs
+      using:
+        foreign_key_constraint_on:
+          column: workflow_run_id
+          table:
+            schema: public
+            name: step_runs
+  select_permissions:
+    - role: user
+      permission:
+        columns: "*"
+        filter:
+          workflow:
+            org:
+              members:
+                user_id:
+                  _eq: X-Hasura-User-Id
+      comment: "Users can see runs of workflows in their own org"
+  insert_permissions:
+    - role: user
+      permission:
+        columns: [workflow_id, triggered_by, trigger_type, status, started_at]
+        check:
+          workflow:
+            org:
+              members:
+                user_id:
+                  _eq: X-Hasura-User-Id
+                role:
+                  _in: [owner, editor]
+      comment: "Only owners and editors can create runs"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# TABLE: step_runs
+# ─────────────────────────────────────────────────────────────────────────────
+- table:
+    schema: public
+    name: step_runs
+  object_relationships:
+    - name: run
+      using:
+        foreign_key_constraint_on: workflow_run_id
+    - name: step
+      using:
+        foreign_key_constraint_on: workflow_step_id
+  select_permissions:
+    - role: user
+      permission:
+        columns: "*"
+        filter:
+          run:
+            workflow:
+              org:
+                members:
+                  user_id:
+                    _eq: X-Hasura-User-Id
+      comment: "Users can see step runs of workflows in their own org"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# TABLE: watched_events (for db_event trigger demo)
+# ─────────────────────────────────────────────────────────────────────────────
+- table:
+    schema: public
+    name: watched_events
+  select_permissions:
+    - role: user
+      permission:
+        columns: "*"
+        filter:
+          org_id:
+            _in: X-Hasura-Allowed-Org-Ids
+  insert_permissions:
+    - role: user
+      permission:
+        columns: [event_type, payload, org_id]
+        check: {}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# VIEW: org_usage_stats (computed aggregation)
+# ─────────────────────────────────────────────────────────────────────────────
+- table:
+    schema: public
+    name: org_usage_stats
+    is_view: true
+  select_permissions:
+    - role: user
+      permission:
+        columns: "*"
+        filter:
+          org_id:
+            _in: X-Hasura-Allowed-Org-Ids

@@ -1,0 +1,16 @@
+# ============================================================================
+# Hasura Cron Triggers
+# ============================================================================
+
+cron_triggers:
+  - name: scheduled_workflow_trigger
+    webhook: "{{NHOST_FUNCTIONS_URL}}/scheduled-trigger"
+    schedule: "* * * * *"   # Every minute
+    include_in_metadata: true
+    payload: {}
+    retry_conf:
+      num_retries: 1
+      timeout_seconds: 60
+      tolerance_seconds: 21600
+      retry_interval_seconds: 10
+    comment: "Checks for scheduled workflow triggers every minute"

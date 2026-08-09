@@ -1,0 +1,20 @@
+# ============================================================================
+# Hasura Event Triggers
+# ============================================================================
+
+event_triggers:
+  - name: watched_events_trigger
+    table:
+      schema: public
+      name: watched_events
+    definition:
+      enable_manual: false
+      insert:
+        columns: "*"
+    retry_conf:
+      num_retries: 1
+      interval_sec: 10
+      timeout_sec: 60
+    webhook: "{{NHOST_FUNCTIONS_URL}}/db-event-trigger"
+    headers: []
+    comment: "Fires when a row is inserted into watched_events, triggering any db_event workflows"
