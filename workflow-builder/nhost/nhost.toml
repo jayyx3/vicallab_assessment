@@ -1,0 +1,33 @@
+# nhost Configuration
+[global]
+
+[hasura]
+version = "v2.33.0"
+adminSecret = "{{ secrets.NHOST_ADMIN_SECRET }}"
+
+[hasura.settings]
+corsDomain = ["*"]
+enableConsole = true
+devMode = true
+enabledAPIs = ["metadata", "graphql", "config", "pgdump"]
+
+[hasura.jwtSecret]
+type = "HS256"
+key = "{{ secrets.NHOST_JWT_SECRET }}"
+
+[auth]
+
+[auth.method.emailPassword]
+emailVerificationRequired = false
+
+[auth.redirections]
+clientUrl = "http://localhost:3000"
+
+[postgres]
+version = "14-20230312-1"
+
+[storage]
+
+[functions]
+[functions.node]
+version = 18
