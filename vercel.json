@@ -1,15 +1,5 @@
 {
-  "version": 2,
-  "builds": [
-    {
-      "src": "workflow-builder/package.json",
-      "use": "@vercel/next"
-    }
-  ],
-  "routes": [
-    {
-      "src": "/(.*)",
-      "dest": "workflow-builder/$1"
-    }
-  ]
+  "buildCommand": "cd workflow-builder && npm run build",
+  "outputDirectory": "workflow-builder/.next",
+  "installCommand": "cd workflow-builder && npm install --legacy-peer-deps"
 }
