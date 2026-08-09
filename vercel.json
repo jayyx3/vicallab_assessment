@@ -1,0 +1,6 @@
+{
+  "framework": "nextjs",
+  "buildCommand": "cd workflow-builder && npm run build",
+  "outputDirectory": "workflow-builder/.next",
+  "installCommand": "cd workflow-builder && npm install"
+}
